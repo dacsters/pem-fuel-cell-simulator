@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulación: Celda de Combustible de Hidrógeno</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0e1a;
+    color: #e0e8ff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 300;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #7ecfff;
+    margin-bottom: 4px;
+    text-align: center;
+  }
+
+  .subtitle {
+    font-size: 0.75rem;
+    color: #4a6fa5;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .main-container {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  canvas {
+    border: 1px solid #1e3a5f;
+    border-radius: 12px;
+    background: #060b14;
+    box-shadow: 0 0 40px rgba(0,120,255,0.15);
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 240px;
+  }
+
+  .metrics-card {
+    background: #0d1829;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .metrics-card h3 {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #4a6fa5;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #111e33;
+  }
+
+  .metric:last-child { border-bottom: none; }
+
+  .metric-label {
+    font-size: 0.75rem;
+    color: #7a9cc5;
+  }
+
+  .metric-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #7ecfff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-unit {
+    font-size: 0.65rem;
+    color: #4a6fa5;
+    margin-left: 3px;
+  }
+
+  .bar-wrap {
+    margin-top: 4px;
+    height: 4px;
+    background: #111e33;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  .controls-card {
+    background: #0d1829;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .controls-card h3 {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #4a6fa5;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .control-row label {
+    font-size: 0.72rem;
+    color: #7a9cc5;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .control-row label span {
+    color: #7ecfff;
+    font-weight: 600;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #3a8fff;
+    cursor: pointer;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  #btnStart {
+    background: linear-gradient(135deg, #1a6fc4, #0a4a8a);
+    color: #fff;
+    border: 1px solid #2a7fd4;
+  }
+
+  #btnStart:hover { background: linear-gradient(135deg, #2a7fd4, #1a5faa); }
+  #btnStart.active { background: linear-gradient(135deg, #c43a1a, #8a200a); border-color: #d44a2a; }
+
+  #btnReset {
+    background: #111e33;
+    color: #7a9cc5;
+    border: 1px solid #1e3a5f;
+  }
+
+  #btnReset:hover { background: #1a2e4a; }
+
+  .legend-card {
+    background: #0d1829;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .legend-card h3 {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #4a6fa5;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+    font-size: 0.73rem;
+    color: #8aadcc;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .reaction-card {
+    background: #0d1829;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 0.72rem;
+    color: #6a8caa;
+    line-height: 1.8;
+  }
+
+  .reaction-card h3 {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #4a6fa5;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .reaction {
+    background: #060f1e;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    color: #9abcd8;
+    font-family: 'Courier New', monospace;
+    font-size: 0.75rem;
+  }
+
+  .reaction .label {
+    font-size: 0.6rem;
+    color: #4a6fa5;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+
+  .efficiency-ring {
+    display: flex;
+    justify-content: center;
+    margin: 8px 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>Celda de Combustible de Hidrógeno</h1>
+<p class="subtitle">Simulación Electroquímica · PEM Fuel Cell</p>
+
+<div class="main-container">
+  <canvas id="canvas" width="680" height="520"></canvas>
+
+  <div class="panel">
+
+    <div class="metrics-card">
+      <h3>Métricas en Tiempo Real</h3>
+      <div class="metric">
+        <span class="metric-label">Voltaje</span>
+        <div><span class="metric-value" id="mVoltage">0.00</span><span class="metric-unit">V</span></div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="barV" style="width:0%;background:linear-gradient(90deg,#1a6fc4,#7ecfff)"></div></div>
+
+      <div class="metric" style="margin-top:8px">
+        <span class="metric-label">Corriente</span>
+        <div><span class="metric-value" id="mCurrent">0.00</span><span class="metric-unit">A</span></div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="barI" style="width:0%;background:linear-gradient(90deg,#c4821a,#ffcc7e)"></div></div>
+
+      <div class="metric" style="margin-top:8px">
+        <span class="metric-label">Potencia</span>
+        <div><span class="metric-value" id="mPower">0.00</span><span class="metric-unit">W</span></div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="barP" style="width:0%;background:linear-gradient(90deg,#1ac47a,#7effcc)"></div></div>
+
+      <div class="metric" style="margin-top:8px">
+        <span class="metric-label">Eficiencia</span>
+        <div><span class="metric-value" id="mEfficiency">0</span><span class="metric-unit">%</span></div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="barE" style="width:0%;background:linear-gradient(90deg,#8a1ac4,#cc7eff)"></div></div>
+
+      <div class="metric" style="margin-top:8px">
+        <span class="metric-label">Temperatura</span>
+        <div><span class="metric-value" id="mTemp">25</span><span class="metric-unit">°C</span></div>
+      </div>
+
+      <div class="metric">
+        <span class="metric-label">H₂ consumido</span>
+        <div><span class="metric-value" id="mH2">0.00</span><span class="metric-unit">mol/s</span></div>
+      </div>
+
+      <div class="metric">
+        <span class="metric-label">H₂O producida</span>
+        <div><span class="metric-value" id="mH2O">0.00</span><span class="metric-unit">mol/s</span></div>
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <h3>Controles</h3>
+      <div class="control-row">
+        <label>Flujo H₂ <span id="lblH2Flow">50</span>%</label>
+        <input type="range" id="slH2Flow" min="0" max="100" value="50">
+      </div>
+      <div class="control-row">
+        <label>Flujo O₂ <span id="lblO2Flow">50</span>%</label>
+        <input type="range" id="slO2Flow" min="0" max="100" value="50">
+      </div>
+      <div class="control-row">
+        <label>Carga (Ω) <span id="lblLoad">10</span></label>
+        <input type="range" id="slLoad" min="1" max="50" value="10">
+      </div>
+      <div class="btn-row">
+        <button id="btnStart">Iniciar</button>
+        <button id="btnReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="reaction-card">
+      <h3>Reacciones</h3>
+      <div class="reaction">
+        <div class="label">ÁNODO (oxidación)</div>
+        H₂ → 2H⁺ + 2e⁻
+      </div>
+      <div class="reaction">
+        <div class="label">CÁTODO (reducción)</div>
+        ½O₂ + 2H⁺ + 2e⁻ → H₂O
+      </div>
+      <div class="reaction">
+        <div class="label">GLOBAL</div>
+        H₂ + ½O₂ → H₂O + E
+      </div>
+    </div>
+
+    <div class="legend-card">
+      <h3>Leyenda</h3>
+      <div class="legend-item"><div class="legend-dot" style="background:#4a90e2"></div>Molécula H₂</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff6b6b"></div>Protón H⁺</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ffd93d"></div>Electrón e⁻</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#6bcb77"></div>Molécula O₂</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div>Agua H₂O</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// ── Layout constants ──────────────────────────────────────────────────────────
+const W = canvas.width, H = canvas.height;
+const ANODE_X   = 90,  ANODE_W   = 80;
+const MEM_X     = 310, MEM_W     = 60;
+const CATHODE_X = 510, CATHODE_W = 80;
+const CELL_Y    = 60,  CELL_H    = 400;
+const ANODE_R   = ANODE_X + ANODE_W;
+const CATHODE_R = CATHODE_X + CATHODE_W;
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let running  = false;
+let tick     = 0;
+let particles = [];
+let electrons = [];
+let waterDrops = [];
+let h2Flow   = 0.5;
+let o2Flow   = 0.5;
+let loadOhm  = 10;
+
+// ── Sliders ───────────────────────────────────────────────────────────────────
+document.getElementById('slH2Flow').addEventListener('input', e => {
+  h2Flow = e.target.value / 100;
+  document.getElementById('lblH2Flow').textContent = e.target.value;
+});
+document.getElementById('slO2Flow').addEventListener('input', e => {
+  o2Flow = e.target.value / 100;
+  document.getElementById('lblO2Flow').textContent = e.target.value;
+});
+document.getElementById('slLoad').addEventListener('input', e => {
+  loadOhm = +e.target.value;
+  document.getElementById('lblLoad').textContent = e.target.value;
+});
+
+// ── Buttons ───────────────────────────────────────────────────────────────────
+const btnStart = document.getElementById('btnStart');
+btnStart.addEventListener('click', () => {
+  running = !running;
+  btnStart.textContent = running ? 'Detener' : 'Iniciar';
+  btnStart.classList.toggle('active', running);
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  running = false;
+  btnStart.textContent = 'Iniciar';
+  btnStart.classList.remove('active');
+  particles = []; electrons = []; waterDrops = [];
+  tick = 0;
+  updateMetrics(0, 0, 0, 0, 25, 0, 0);
+});
+
+// ── Particle factory ──────────────────────────────────────────────────────────
+function spawnH2() {
+  if (Math.random() > h2Flow * 0.25) return;
+  particles.push({
+    type: 'H2',
+    x: ANODE_X + 8 + Math.random() * (ANODE_W - 16),
+    y: CELL_Y + Math.random() * 80,
+    vy: 1.2 + Math.random() * 0.8,
+    vx: (Math.random() - 0.5) * 0.4,
+    life: 1,
+    phase: 'moving',  // moving → splitting → split
+    splitTimer: 0,
+    r: 9,
+  });
+}
+
+function spawnO2() {
+  if (Math.random() > o2Flow * 0.2) return;
+  particles.push({
+    type: 'O2',
+    x: CATHODE_X + 8 + Math.random() * (CATHODE_W - 16),
+    y: CELL_Y + Math.random() * 80,
+    vy: 1.2 + Math.random() * 0.8,
+    vx: (Math.random() - 0.5) * 0.4,
+    life: 1,
+    phase: 'moving',
+    r: 11,
+  });
+}
+
+function spawnProton(x, y) {
+  particles.push({
+    type: 'H+',
+    x, y,
+    tx: MEM_X + MEM_W/2,
+    ty: y,
+    progress: 0,
+    speed: 0.008 + Math.random() * 0.006,
+    targetPhase: 'crossing',
+    r: 5,
+    destX: CATHODE_X + 20 + Math.random() * (CATHODE_W - 40),
+    destY: y,
+  });
+}
+
+function spawnElectron(x, y) {
+  // Route: anode top → arc over top → cathode top
+  electrons.push({
+    x, y,
+    phase: 0,       // 0–1 along the external circuit path
+    speed: 0.005 + Math.random() * 0.004,
+    r: 4,
+    startX: x, startY: y,
+  });
+}
+
+function spawnWater(x, y) {
+  waterDrops.push({
+    x: x + (Math.random() - 0.5) * 30,
+    y,
+    vy: 0.8 + Math.random() * 0.6,
+    vx: (Math.random() - 0.5) * 0.5,
+    life: 1,
+    r: 5 + Math.random() * 4,
+    alpha: 0.85,
+  });
+}
+
+// ── Bezier electron path ───────────────────────────────────────────────────────
+function electronPos(t) {
+  // Anode top → arc over cell → Cathode top → resistor
+  const x0 = ANODE_X + ANODE_W/2, y0 = CELL_Y - 10;
+  const x3 = CATHODE_X + CATHODE_W/2, y3 = CELL_Y - 10;
+  const cx1 = x0, cy1 = CELL_Y - 80;
+  const cx2 = x3, cy2 = CELL_Y - 80;
+  const mt = 1 - t;
+  return {
+    x: mt*mt*mt*x0 + 3*mt*mt*t*cx1 + 3*mt*t*t*cx2 + t*t*t*x3,
+    y: mt*mt*mt*y0 + 3*mt*mt*t*cy1 + 3*mt*t*t*cy2 + t*t*t*y3,
+  };
+}
+
+// ── Metrics ───────────────────────────────────────────────────────────────────
+function updateMetrics(V, I, P, eff, temp, h2, h2o) {
+  document.getElementById('mVoltage').textContent   = V.toFixed(2);
+  document.getElementById('mCurrent').textContent   = I.toFixed(2);
+  document.getElementById('mPower').textContent     = P.toFixed(2);
+  document.getElementById('mEfficiency').textContent = Math.round(eff);
+  document.getElementById('mTemp').textContent      = Math.round(temp);
+  document.getElementById('mH2').textContent        = h2.toFixed(3);
+  document.getElementById('mH2O').textContent       = h2o.toFixed(3);
+
+  document.getElementById('barV').style.width = Math.min(V/1.2*100,100)+'%';
+  document.getElementById('barI').style.width = Math.min(I/5*100,100)+'%';
+  document.getElementById('barP').style.width = Math.min(P/6*100,100)+'%';
+  document.getElementById('barE').style.width = eff+'%';
+}
+
+// ── Drawing helpers ───────────────────────────────────────────────────────────
+function roundRect(x, y, w, h, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill)   { ctx.fillStyle = fill;   ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+
+function drawStructure() {
+  // Background panels
+  roundRect(ANODE_X, CELL_Y, ANODE_W, CELL_H, 8,
+    'rgba(30,80,160,0.18)', '#1e4fa0');
+  roundRect(MEM_X, CELL_Y, MEM_W, CELL_H, 0,
+    'rgba(180,100,20,0.18)', '#7a4010');
+  roundRect(CATHODE_X, CELL_Y, CATHODE_W, CELL_H, 8,
+    'rgba(20,130,70,0.18)', '#1a6a40');
+
+  // Labels
+  ctx.font = '600 11px Segoe UI';
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#4a90e2';
+  ctx.fillText('ÁNODO', ANODE_X + ANODE_W/2, CELL_Y + CELL_H + 22);
+  ctx.fillStyle = '#888';
+  ctx.fillText('(−)', ANODE_X + ANODE_W/2, CELL_Y + CELL_H + 36);
+
+  ctx.fillStyle = '#c47820';
+  ctx.fillText('MEMBRANA', MEM_X + MEM_W/2, CELL_Y + CELL_H + 22);
+  ctx.fillStyle = '#666';
+  ctx.fillText('PEM', MEM_X + MEM_W/2, CELL_Y + CELL_H + 36);
+
+  ctx.fillStyle = '#2ea060';
+  ctx.fillText('CÁTODO', CATHODE_X + CATHODE_W/2, CELL_Y + CELL_H + 22);
+  ctx.fillStyle = '#888';
+  ctx.fillText('(+)', CATHODE_X + CATHODE_W/2, CELL_Y + CELL_H + 36);
+
+  // Membrane striped pattern
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(MEM_X, CELL_Y, MEM_W, CELL_H);
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(180,100,20,0.15)';
+  ctx.lineWidth = 1;
+  for (let yy = CELL_Y; yy < CELL_Y + CELL_H; yy += 12) {
+    ctx.beginPath();
+    ctx.moveTo(MEM_X, yy);
+    ctx.lineTo(MEM_X + MEM_W, yy + 6);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // External circuit wire (top arc)
+  const ax = ANODE_X + ANODE_W/2, ay = CELL_Y - 10;
+  const cx = CATHODE_X + CATHODE_W/2, cy = CELL_Y - 10;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.bezierCurveTo(ax, ay - 70, cx, cy - 70, cx, cy);
+  ctx.strokeStyle = 'rgba(80,140,220,0.4)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Resistor symbol at midpoint
+  const rmx = W/2, rmy = CELL_Y - 78;
+  ctx.beginPath();
+  ctx.rect(rmx - 20, rmy - 8, 40, 16);
+  ctx.fillStyle = '#0d1829';
+  ctx.fill();
+  ctx.strokeStyle = '#ffd93d';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#ffd93d';
+  ctx.font = '600 9px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText(loadOhm + ' Ω', rmx, rmy + 4);
+
+  // Arrow indicators for gas flow
+  ctx.fillStyle = 'rgba(74,144,226,0.6)';
+  ctx.font = '10px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('H₂ ↓', ANODE_X + ANODE_W/2, CELL_Y + 16);
+
+  ctx.fillStyle = 'rgba(107,203,119,0.6)';
+  ctx.fillText('O₂ ↓', CATHODE_X + CATHODE_W/2, CELL_Y + 16);
+}
+
+function drawH2Molecule(x, y, alpha) {
+  ctx.globalAlpha = alpha;
+  // Two overlapping circles
+  const r = 8;
+  ctx.beginPath();
+  ctx.arc(x - 5, y, r, 0, Math.PI*2);
+  ctx.fillStyle = '#2a6bc4';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + 5, y, r, 0, Math.PI*2);
+  ctx.fillStyle = '#3a7bd4';
+  ctx.fill();
+  // Glow
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 14);
+  g.addColorStop(0, 'rgba(100,180,255,0.25)');
+  g.addColorStop(1, 'transparent');
+  ctx.beginPath();
+  ctx.arc(x, y, 14, 0, Math.PI*2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  // Label
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 8px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('H₂', x, y + 3);
+  ctx.globalAlpha = 1;
+}
+
+function drawO2Molecule(x, y, alpha) {
+  ctx.globalAlpha = alpha;
+  const r = 9;
+  ctx.beginPath();
+  ctx.arc(x - 6, y, r, 0, Math.PI*2);
+  ctx.fillStyle = '#1a9040';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + 6, y, r, 0, Math.PI*2);
+  ctx.fillStyle = '#2aa050';
+  ctx.fill();
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 16);
+  g.addColorStop(0, 'rgba(80,220,130,0.25)');
+  g.addColorStop(1, 'transparent');
+  ctx.beginPath();
+  ctx.arc(x, y, 16, 0, Math.PI*2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 8px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('O₂', x, y + 3);
+  ctx.globalAlpha = 1;
+}
+
+function drawProton(x, y, alpha) {
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 7);
+  g.addColorStop(0, '#ff9090');
+  g.addColorStop(1, '#c43030');
+  ctx.beginPath();
+  ctx.arc(x, y, 6, 0, Math.PI*2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 7px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('H⁺', x, y + 2.5);
+  ctx.globalAlpha = 1;
+}
+
+function drawElectron(x, y) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 6);
+  g.addColorStop(0, '#fff7a0');
+  g.addColorStop(0.5, '#ffd93d');
+  g.addColorStop(1, 'rgba(255,200,0,0)');
+  ctx.beginPath();
+  ctx.arc(x, y, 6, 0, Math.PI*2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 7px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('e⁻', x, y + 2.5);
+}
+
+function drawWaterDrop(x, y, r, alpha) {
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x - r*0.3, y - r*0.3, 0, x, y, r);
+  g.addColorStop(0, '#a0f0ff');
+  g.addColorStop(0.6, '#00c4e8');
+  g.addColorStop(1, 'rgba(0,180,220,0.3)');
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI*2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.font = 'bold 7px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('H₂O', x, y + 2.5);
+  ctx.globalAlpha = 1;
+}
+
+// ── Spark effect for splitting ─────────────────────────────────────────────────
+let sparks = [];
+function addSpark(x, y) {
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2 + Math.random() * 0.5;
+    sparks.push({
+      x, y,
+      vx: Math.cos(angle) * (1.5 + Math.random() * 2),
+      vy: Math.sin(angle) * (1.5 + Math.random() * 2),
+      life: 1,
+    });
+  }
+}
+
+// ── Main update ───────────────────────────────────────────────────────────────
+let lastSpawnProton = 0;
+let protonCount = 0;
+let totalEnergy = 0;
+
+function update() {
+  if (!running) return;
+  tick++;
+
+  spawnH2();
+  spawnO2();
+
+  const activityH2 = h2Flow;
+  const activityO2 = o2Flow;
+  const minActivity = Math.min(activityH2, activityO2);
+  const Voc  = 1.0 * minActivity;
+  const I    = Voc / (loadOhm + 0.1);
+  const V    = Voc - I * 0.08;
+  const P    = V * I;
+  const eff  = minActivity > 0 ? Math.min(40 + minActivity * 30, 68) : 0;
+  const temp = 25 + minActivity * 55;
+  const h2Rate  = minActivity * 0.05;
+  const h2oRate = h2Rate;
+
+  if (tick % 2 === 0) updateMetrics(
+    Math.max(0,V), Math.max(0,I), Math.max(0,P),
+    eff, temp, h2Rate, h2oRate
+  );
+
+  // Update H2 / O2 particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+
+    if (p.type === 'H2') {
+      if (p.phase === 'moving') {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y > CELL_Y + CELL_H * 0.7 && Math.random() < 0.04 * h2Flow) {
+          p.phase = 'splitting';
+          p.splitTimer = 20;
+          addSpark(p.x, p.y);
+        }
+        if (p.y > CELL_Y + CELL_H - 20) {
+          p.vy *= -0.5;
+          p.y = CELL_Y + CELL_H - 20;
+        }
+      } else if (p.phase === 'splitting') {
+        p.splitTimer--;
+        if (p.splitTimer <= 0) {
+          // Emit proton + electron
+          spawnProton(p.x, p.y);
+          spawnProton(p.x, p.y);
+          spawnElectron(p.x, p.y);
+          spawnElectron(p.x, p.y);
+          particles.splice(i, 1);
+          continue;
+        }
+      }
+    }
+
+    if (p.type === 'O2') {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y > CELL_Y + CELL_H - 20) {
+        p.vy = -0.4;
+      }
+      if (p.y > CELL_Y + CELL_H - 15) particles.splice(i, 1);
+    }
+
+    if (p.type === 'H+') {
+      if (p.targetPhase === 'crossing') {
+        p.progress += p.speed;
+        // Move toward membrane center
+        p.x += (p.tx - p.x) * 0.04;
+        p.y += 0.3;
+        if (p.progress >= 1) {
+          p.targetPhase = 'postcross';
+          p.progress = 0;
+          p.tx = p.destX;
+        }
+      } else if (p.targetPhase === 'postcross') {
+        p.x += (p.tx - p.x) * 0.06;
+        p.y += 0.4;
+        if (p.y > CELL_Y + CELL_H - 30 && Math.random() < 0.05 * o2Flow) {
+          spawnWater(p.x, p.y);
+          particles.splice(i, 1);
+          continue;
+        }
+        if (p.y > CELL_Y + CELL_H) {
+          particles.splice(i, 1); continue;
+        }
+      }
+    }
+  }
+
+  // Update electrons
+  for (let i = electrons.length - 1; i >= 0; i--) {
+    const e = electrons[i];
+    e.phase += e.speed;
+    if (e.phase >= 1) {
+      electrons.splice(i, 1);
+    }
+  }
+
+  // Update water drops
+  for (let i = waterDrops.length - 1; i >= 0; i--) {
+    const w = waterDrops[i];
+    w.y += w.vy;
+    w.x += w.vx;
+    w.vy += 0.04;
+    w.life -= 0.008;
+    w.alpha = w.life;
+    if (w.life <= 0 || w.y > CELL_Y + CELL_H + 40) {
+      waterDrops.splice(i, 1);
+    }
+  }
+
+  // Update sparks
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.x += s.vx;
+    s.y += s.vy;
+    s.life -= 0.06;
+    if (s.life <= 0) sparks.splice(i, 1);
+  }
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Draw grid
+  ctx.strokeStyle = 'rgba(20,50,100,0.3)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < W; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  drawStructure();
+
+  // Draw particles
+  for (const p of particles) {
+    if (p.type === 'H2') {
+      const alpha = p.phase === 'splitting' ? 0.5 + 0.5*Math.sin(tick*0.3) : 1;
+      drawH2Molecule(p.x, p.y, alpha);
+    }
+    if (p.type === 'O2') drawO2Molecule(p.x, p.y, 1);
+    if (p.type === 'H+') {
+      // Clip protons inside membrane or cathode zone
+      const inMem = p.x >= MEM_X - 5 && p.x <= MEM_X + MEM_W + 5;
+      drawProton(p.x, p.y, inMem ? 0.7 : 1);
+    }
+  }
+
+  // Draw electrons along arc
+  for (const e of electrons) {
+    const pos = electronPos(e.phase);
+    drawElectron(pos.x, pos.y);
+  }
+
+  // Draw water
+  for (const w of waterDrops) {
+    drawWaterDrop(w.x, w.y, w.r, w.alpha);
+  }
+
+  // Draw sparks
+  for (const s of sparks) {
+    ctx.globalAlpha = s.life;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 2, 0, Math.PI*2);
+    ctx.fillStyle = '#ffe87e';
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // Title overlay inside canvas
+  ctx.font = '500 10px Segoe UI';
+  ctx.fillStyle = 'rgba(74,111,165,0.7)';
+  ctx.textAlign = 'left';
+  ctx.fillText('H₂ + ½O₂  →  H₂O + Electricidad', 10, H - 10);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(74,111,165,0.5)';
+  ctx.fillText('PEM Fuel Cell · Simulación', W - 10, H - 10);
+}
+
+// ── Loop ──────────────────────────────────────────────────────────────────────
+function loop() {
+  update();
+  render();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
